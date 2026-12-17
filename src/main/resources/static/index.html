@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coupon Service</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --error-bg: #fee2e2;
+      --error-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      background: var(--border);
+      padding: 0.3rem;
+      border-radius: 10px;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 0.65rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 1.25rem;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 520px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+
+    input {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .input-with-btn {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      font-size: 0.85rem;
+    }
+
+    .btn-secondary:hover { background: var(--border); }
+
+    .response-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .response-header h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .badge-success { background: var(--success-bg); color: var(--success-text); }
+    .badge-error { background: var(--error-bg); color: var(--error-text); }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Coupon Service</h1>
+      <p>Spring Boot &bull; Optimistic Locking &bull; HMAC-SHA256 &bull; Cloud Run</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('create')">Create Coupon</button>
+      <button class="tab-btn" onclick="switchTab('redeem')">Redeem Coupon</button>
+    </div>
+
+    <!-- Create Coupon Panel -->
+    <div id="panel-create" class="card panel active">
+      <form id="create-form">
+        <div class="form-group">
+          <label for="create-code">Coupon Code</label>
+          <div class="input-with-btn">
+            <input id="create-code" type="text" placeholder="e.g. SAVE20" required />
+            <button type="button" class="btn btn-secondary" onclick="generateCode()">Random</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="create-discount">Discount (%)</label>
+            <input id="create-discount" type="number" min="1" max="100" value="20" required />
+          </div>
+          <div class="form-group">
+            <label for="create-max-uses">Max Uses</label>
+            <input id="create-max-uses" type="number" min="1" value="5" required />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="create-btn">Create Coupon</button>
+      </form>
+    </div>
+
+    <!-- Redeem Coupon Panel -->
+    <div id="panel-redeem" class="card panel">
+      <form id="redeem-form">
+        <div class="form-group">
+          <label for="redeem-code">Coupon Code or Signed Token</label>
+          <input id="redeem-code" type="text" placeholder="Enter coupon code" required />
+        </div>
+
+        <div class="form-group">
+          <label for="redeem-user">User ID</label>
+          <input id="redeem-user" type="text" value="user-101" required />
+        </div>
+
+        <div class="form-group">
+          <label for="redeem-idempotency">Idempotency Key</label>
+          <div class="input-with-btn">
+            <input id="redeem-idempotency" type="text" required />
+            <button type="button" class="btn btn-secondary" onclick="generateIdempotencyKey()">New Key</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="redeem-btn">Redeem Coupon</button>
+      </form>
+    </div>
+
+    <!-- API Response Viewer -->
+    <div id="response-card" class="card" style="display: none;">
+      <div class="response-header">
+        <h2>API Response</h2>
+        <span id="status-badge" class="badge"></span>
+      </div>
+      <pre id="response-output"></pre>
+    </div>
+  </div>
+
+  <script>
+    // Adjust these endpoints if your Spring Boot @RequestMapping paths differ
+    const ENDPOINTS = {
+      create: '/api/coupons',
+      redeem: '/api/coupons/redeem'
+    };
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', (tab === 'create' && i === 0) || (tab === 'redeem' && i === 1));
+      });
+      document.getElementById('panel-create').classList.toggle('active', tab === 'create');
+      document.getElementById('panel-redeem').classList.toggle('active', tab === 'redeem');
+    }
+
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'PROMO-';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById('create-code').value = code;
+    }
+
+    function generateIdempotencyKey() {
+      document.getElementById('redeem-idempotency').value = crypto.randomUUID();
+    }
+
+    function showResponse(status, ok, data) {
+      const card = document.getElementById('response-card');
+      const badge = document.getElementById('status-badge');
+      const output = document.getElementById('response-output');
+
+      card.style.display = 'block';
+      badge.textContent = `HTTP ${status}`;
+      badge.className = `badge ${ok ? 'badge-success' : 'badge-error'}`;
+      output.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    }
+
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('create-btn');
+      btn.disabled = true;
+
+      const payload = {
+        code: document.getElementById('create-code').value.trim(),
+        discountPercent: Number(document.getElementById('create-discount').value),
+        maxUses: Number(document.getElementById('create-max-uses').value)
+      };
+
+      try {
+        const res = await fetch(ENDPOINTS.create, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); } catch { data = text; }
+        showResponse(res.status, res.ok, data);
+
+        // Pre-fill the Redeem tab with the newly created code/token
+        if (res.ok) {
+          document.getElementById('redeem-code').value = data.token || data.code || payload.code;
+        }
+      } catch (err) {
+        showResponse('ERR', false, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('redeem-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('redeem-btn');
+      btn.disabled = true;
+
+      const payload = {
+        code: document.getElementById('redeem-code').value.trim(),
+        userId: document.getElementById('redeem-user').value.trim()
+      };
+
+      try {
+        const res = await fetch(ENDPOINTS.redeem, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': document.getElementById('redeem-idempotency').value.trim()
+          },
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); } catch { data = text; }
+        showResponse(res.status, res.ok, data);
+      } catch (err) {
+        showResponse('ERR', false, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Initialize defaults on page load
+    generateCode();
+    generateIdempotencyKey();
+  </script>
+</body>
+</html>
