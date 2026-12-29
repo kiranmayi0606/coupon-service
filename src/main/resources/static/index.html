@@ -1,3 +1,6 @@
+mkdir -p src/main/resources/static
+
+cat << 'EOF' > src/main/resources/static/index.html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,27 +32,11 @@
       padding: 2rem 1rem;
     }
 
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-    }
+    .container { max-width: 680px; margin: 0 auto; }
 
-    header {
-      text-align: center;
-      margin-bottom: 1.75rem;
-    }
-
-    header h1 {
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    header p {
-      color: var(--muted);
-      font-size: 0.95rem;
-      margin-top: 0.25rem;
-    }
+    header { text-align: center; margin-bottom: 1.75rem; }
+    header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; }
 
     .tabs {
       display: grid;
@@ -91,26 +78,15 @@
     .panel { display: none; }
     .panel.active { display: block; }
 
-    .form-group {
-      margin-bottom: 1rem;
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.75rem;
-    }
-
-    @media (max-width: 520px) {
-      .form-row { grid-template-columns: 1fr; }
-    }
+    .form-group { margin-bottom: 1rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
 
     label {
       display: block;
       font-size: 0.85rem;
       font-weight: 600;
       margin-bottom: 0.35rem;
-      color: var(--text);
     }
 
     input {
@@ -129,10 +105,7 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    .input-with-btn {
-      display: flex;
-      gap: 0.5rem;
-    }
+    .input-with-btn { display: flex; gap: 0.5rem; }
 
     .btn {
       display: inline-flex;
@@ -147,13 +120,7 @@
       transition: background 0.15s ease;
     }
 
-    .btn-primary {
-      width: 100%;
-      background: var(--primary);
-      color: #fff;
-      margin-top: 0.5rem;
-    }
-
+    .btn-primary { width: 100%; background: var(--primary); color: #fff; margin-top: 0.5rem; }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -164,7 +131,6 @@
       white-space: nowrap;
       font-size: 0.85rem;
     }
-
     .btn-secondary:hover { background: var(--border); }
 
     .response-header {
@@ -174,10 +140,7 @@
       margin-bottom: 0.75rem;
     }
 
-    .response-header h2 {
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
+    .response-header h2 { font-size: 0.95rem; font-weight: 600; }
 
     .badge {
       font-size: 0.75rem;
@@ -218,7 +181,7 @@
         <div class="form-group">
           <label for="create-code">Coupon Code</label>
           <div class="input-with-btn">
-            <input id="create-code" type="text" placeholder="e.g. SAVE20" required />
+            <input id="create-code" type="text" placeholder="e.g. PROMO-20" required />
             <button type="button" class="btn btn-secondary" onclick="generateCode()">Random</button>
           </div>
         </div>
@@ -242,20 +205,26 @@
     <div id="panel-redeem" class="card panel">
       <form id="redeem-form">
         <div class="form-group">
-          <label for="redeem-code">Coupon Code or Signed Token</label>
-          <input id="redeem-code" type="text" placeholder="Enter coupon code" required />
+          <label for="redeem-id">Coupon ID</label>
+          <input id="redeem-id" type="text" placeholder="Auto-filled after creating a coupon" required />
         </div>
 
         <div class="form-group">
-          <label for="redeem-user">User ID</label>
-          <input id="redeem-user" type="text" value="user-101" required />
+          <label for="redeem-sig">HMAC Signature (sig)</label>
+          <input id="redeem-sig" type="text" placeholder="Auto-filled after creating a coupon" required />
         </div>
 
-        <div class="form-group">
-          <label for="redeem-idempotency">Idempotency Key</label>
-          <div class="input-with-btn">
-            <input id="redeem-idempotency" type="text" required />
-            <button type="button" class="btn btn-secondary" onclick="generateIdempotencyKey()">New Key</button>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="redeem-staff">Staff ID (X-Staff-Id)</label>
+            <input id="redeem-staff" type="text" value="owner" required />
+          </div>
+          <div class="form-group">
+            <label for="redeem-idempotency">Idempotency-Key</label>
+            <div class="input-with-btn">
+              <input id="redeem-idempotency" type="text" required />
+              <button type="button" class="btn btn-secondary" onclick="generateIdempotencyKey()">New</button>
+            </div>
           </div>
         </div>
 
@@ -274,11 +243,7 @@
   </div>
 
   <script>
-    // Adjust these endpoints if your Spring Boot @RequestMapping paths differ
-    const ENDPOINTS = {
-      create: '/api/coupons',
-      redeem: '/api/coupons/redeem'
-    };
+    const API_BASE = '/api/v1/coupons';
 
     function switchTab(tab) {
       document.querySelectorAll('.tab-btn').forEach((btn, i) => {
@@ -315,6 +280,7 @@
       const btn = document.getElementById('create-btn');
       btn.disabled = true;
 
+      // Update these keys if your CreateCouponRequest.java uses different field names
       const payload = {
         code: document.getElementById('create-code').value.trim(),
         discountPercent: Number(document.getElementById('create-discount').value),
@@ -322,7 +288,7 @@
       };
 
       try {
-        const res = await fetch(ENDPOINTS.create, {
+        const res = await fetch(API_BASE, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -332,9 +298,19 @@
         try { data = JSON.parse(text); } catch { data = text; }
         showResponse(res.status, res.ok, data);
 
-        // Pre-fill the Redeem tab with the newly created code/token
-        if (res.ok) {
-          document.getElementById('redeem-code').value = data.token || data.code || payload.code;
+        // Auto-populate the Redeem tab from CouponResponse
+        if (res.ok && data && typeof data === 'object') {
+          if (data.id) document.getElementById('redeem-id').value = data.id;
+          if (data.sig || data.signature) {
+            document.getElementById('redeem-sig').value = data.sig || data.signature;
+          } else if (data.redeemUrl || data.url) {
+            try {
+              const parsed = new URL(data.redeemUrl || data.url, window.location.origin);
+              const sigParam = parsed.searchParams.get('sig');
+              if (sigParam) document.getElementById('redeem-sig').value = sigParam;
+            } catch {}
+          }
+          generateIdempotencyKey();
         }
       } catch (err) {
         showResponse('ERR', false, err.message);
@@ -348,19 +324,18 @@
       const btn = document.getElementById('redeem-btn');
       btn.disabled = true;
 
-      const payload = {
-        code: document.getElementById('redeem-code').value.trim(),
-        userId: document.getElementById('redeem-user').value.trim()
-      };
+      const id = encodeURIComponent(document.getElementById('redeem-id').value.trim());
+      const sig = encodeURIComponent(document.getElementById('redeem-sig').value.trim());
+      const idempotencyKey = document.getElementById('redeem-idempotency').value.trim();
+      const staffId = document.getElementById('redeem-staff').value.trim() || 'owner';
 
       try {
-        const res = await fetch(ENDPOINTS.redeem, {
+        const res = await fetch(`${API_BASE}/${id}/redeem?sig=${sig}`, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'Idempotency-Key': document.getElementById('redeem-idempotency').value.trim()
-          },
-          body: JSON.stringify(payload)
+            'Idempotency-Key': idempotencyKey,
+            'X-Staff-Id': staffId
+          }
         });
         const text = await res.text();
         let data;
@@ -373,7 +348,6 @@
       }
     });
 
-    // Initialize defaults on page load
     generateCode();
     generateIdempotencyKey();
   </script>
